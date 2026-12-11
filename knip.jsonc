@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": [
+    // The command (bin/mcp-pool runs it) and the pi extension (package.json "pi.extensions").
+    "src/index.mjs",
+    "pi/mcp-pool.mjs",
+    "scripts/*.mjs",
+    "test/*.test.mjs"
+  ],
+  "project": ["src/**/*.mjs", "pi/**/*.mjs", "scripts/**/*.mjs", "test/**/*.mjs"],
+  // Generated bundle of @earendil-works/pi-mcp (see scripts/vendor.mjs).
+  "ignore": ["vendor/**"]
+}

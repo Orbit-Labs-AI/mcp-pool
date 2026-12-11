@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "exa": {
+      "command": "sh",
+      "args": [
+        "${PLUGIN_ROOT}/bin/mcp-pool",
+        "serve",
+        "exa"
+      ]
+    },
+    "tavily": {
+      "command": "sh",
+      "args": [
+        "${PLUGIN_ROOT}/bin/mcp-pool",
+        "serve",
+        "tavily"
+      ]
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "name": "@orbit-labs-ai/mcp-pool",
+  "version": "0.0.1",
+  "description": "Load-balances the Exa and Tavily MCP servers across many signed-in accounts, with failover, cooldowns and spend tracking. Installs once for pi, Codex, Claude Code and Antigravity (agy).",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "exa",
+    "tavily",
+    "load-balancing",
+    "multi-account",
+    "oauth",
+    "pi-package",
+    "pi-extension",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "agy",
+    "orbit-tools"
+  ],
+  "author": "Orbit Labs AI",
+  "license": "MIT",
+  "homepage": "https://github.com/Orbit-Labs-AI/mcp-pool#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Orbit-Labs-AI/mcp-pool.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Orbit-Labs-AI/mcp-pool/issues"
+  },
+  "type": "module",
+  "bin": {
+    "mcp-pool": "bin/mcp-pool"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "files": [
+    "bin",
+    "src",
+    "pi",
+    "vendor",
+    "skills",
+    ".claude-plugin",
+    "plugin.json",
+    "mcp_config.json",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "CHANGELOG.zh-CN.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./pi/mcp-pool.mjs"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "check": "node scripts/check.mjs",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

@@ -1,0 +1,59 @@
+#!/bin/sh
+# mcp-pool launcher. Agent hosts may start MCP servers with a minimal PATH, so this script finds
+# Node.js itself: $MCP_POOL_NODE, then PATH, then common install locations.
+set -eu
+
+launcher=$0
+case "$launcher" in
+  */*) ;;
+  *) launcher=$(command -v "$launcher") || exit 127 ;;
+esac
+while [ -L "$launcher" ]; do
+  link=$(readlink "$launcher")
+  case "$link" in
+    /*) launcher=$link ;;
+    *) launcher=${launcher%/*}/$link ;;
+  esac
+done
+root=$(cd "${launcher%/*}/.." && pwd)
+
+find_node() {
+  if [ -n "${MCP_POOL_NODE:-}" ] && [ -x "$MCP_POOL_NODE" ]; then
+    printf '%s\n' "$MCP_POOL_NODE"
+    return 0
+  fi
+  if command -v node >/dev/null 2>&1; then
+    command -v node
+    return 0
+  fi
+  for candidate in \
+    /opt/homebrew/bin/node \
+    /usr/local/bin/node \
+    /usr/bin/node \
+    "$HOME/.volta/bin/node" \
+    "$HOME/.local/share/fnm/aliases/default/bin/node" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/pi-node/current/bin/node" \
+    "$HOME/.local/bin/node"; do
+    if [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  latest=
+  for candidate in "$HOME"/.nvm/versions/node/*/bin/node; do
+    if [ -x "$candidate" ]; then
+      latest=$candidate
+    fi
+  done
+  if [ -n "$latest" ]; then
+    printf '%s\n' "$latest"
+    return 0
+  fi
+  return 1
+}
+
+if ! node=$(find_node); then
+  printf 'mcp-pool: Node.js 22.19 or newer was not found; set MCP_POOL_NODE to its path.\n' >&2
+  exit 127
+fi
+exec "$node" "$root/src/index.mjs" "$@"
