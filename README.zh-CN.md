@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+> **本仓库已归档。** MCP Pool 现在在 [Orbit-Labs-AI/Orbit-Tools](https://github.com/Orbit-Labs-AI/Orbit-Tools/tree/main/MCP/mcp-pool)（`MCP/mcp-pool`）中开发和发布，并保留了这里的历史。请用 `npx @orbit-labs-ai/mcp-pool@latest install` 安装当前版本。
+
 [![npm](https://img.shields.io/npm/v/@orbit-labs-ai/mcp-pool)](https://www.npmjs.com/package/@orbit-labs-ai/mcp-pool)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js 22.19+](https://img.shields.io/badge/node-%3E%3D22.19-339933)

@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+> **This repository is archived.** MCP Pool is now developed and released from [Orbit-Labs-AI/Orbit-Tools](https://github.com/Orbit-Labs-AI/Orbit-Tools/tree/main/MCP/mcp-pool) (`MCP/mcp-pool`), which carries this history. Install the current release with `npx @orbit-labs-ai/mcp-pool@latest install`.
+
 [![npm](https://img.shields.io/npm/v/@orbit-labs-ai/mcp-pool)](https://www.npmjs.com/package/@orbit-labs-ai/mcp-pool)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js 22.19+](https://img.shields.io/badge/node-%3E%3D22.19-339933)
