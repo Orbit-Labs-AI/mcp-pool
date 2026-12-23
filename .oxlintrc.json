@@ -1,0 +1,10 @@
+{
+  "ignorePatterns": [
+    "**/vendor/**"
+  ],
+  "rules": {
+    "no-control-regex": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/prefer-string-starts-ends-with": "off"
+  }
+}

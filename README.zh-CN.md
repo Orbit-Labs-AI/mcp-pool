@@ -1,120 +1,116 @@
-# mcp-pool
+# MCP Pool
 
-[English](README.md) | 简体中文
+[English](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/README.md) | 简体中文
 
-> **本仓库已归档。** MCP Pool 现在在 [Orbit-Labs-AI/Orbit-Tools](https://github.com/Orbit-Labs-AI/Orbit-Tools/tree/main/MCP/mcp-pool)（`MCP/mcp-pool`）中开发和发布，并保留了这里的历史。请用 `npx @orbit-labs-ai/mcp-pool@latest install` 安装当前版本。
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/LICENSE)
+[![npm](https://img.shields.io/npm/v/@orbit-labs-ai/mcp-pool?logo=npm&label=npm)](https://www.npmjs.com/package/@orbit-labs-ai/mcp-pool)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
-[![npm](https://img.shields.io/npm/v/@orbit-labs-ai/mcp-pool)](https://www.npmjs.com/package/@orbit-labs-ai/mcp-pool)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Node.js 22.19+](https://img.shields.io/badge/node-%3E%3D22.19-339933)
+让 **Pi**、**Codex**、**Claude Code** 和 **Antigravity（`agy`）** 共用 Exa 和 Tavily 账号。每个宿主为每个账号池启动一个本地 MCP 服务。各服务共用登录信息和花费记录，遇到限流或额度耗尽时可切换账号。
 
-mcp-pool 把同一个远程 MCP 服务的多个账号放到一个本地 MCP 服务器后面。每次工具调用都交给当前最合适的账号；遇到限流、额度耗尽或登录过期时，自动换下一个账号重试。它内置 [Exa](https://exa.ai) 和 [Tavily](https://tavily.com) 两个账号池，安装一次即可同时用于四个智能体宿主：**pi**、**Codex**、**Claude Code** 和 **Antigravity（agy）**。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/hosts.zh-CN.dark.svg">
+  <img alt="Pi、Codex、Claude Code 与 Antigravity 各自运行本地 mcp-pool 服务，共享 ~/.config/mcp-pool 并在多个 Exa 和 Tavily 账号间均衡调度" src="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/hosts.zh-CN.light.svg" width="840">
+</picture>
+
+## 安装与首次登录
+
+需要 macOS 或 Linux、Node.js 22.19 或更高版本，以及下表中的至少一个宿主。桌面应用找不到 Node.js 时，可将 `MCP_POOL_NODE` 设为 Node.js 可执行文件的完整路径。
+
+```sh
+npx @orbit-labs-ai/mcp-pool@latest install
+mcp-pool doctor
+mcp-pool login exa      # 如果只用 Tavily，请改为 mcp-pool login tavily
+mcp-pool status
+```
+
+按浏览器提示授权。要同时使用两个服务，请再运行 `mcp-pool login tavily`。首次安装后重启宿主，Pi 用户也可以执行 `/reload`。升级时重新运行上面的 `npx` 命令并重启 Pi，确保 `/mcp-pool` 也切换到新版。
+
+安装程序会把包复制到 `~/.agents/plugins/mcp-pool`，在 `~/.local/bin/mcp-pool` 未被占用时创建符号链接，并向已安装的宿主注册 `exa` 和 `tavily`。如果终端提示找不到命令，请确认 `~/.local/bin` 位于 `PATH` 中。
+
+在 `install` 后加 `--dry-run` 可预览改动；用 `--hosts pi,codex` 可只安装到指定宿主。插件目录可通过 `--plugin-home <dir>` 或 `MCP_POOL_PLUGIN_HOME` 指定。
+
+Antigravity 会在插件目录的**上级目录**（默认为 `~/.agents/plugins`）中查找插件。如果其中还有你不想让 Antigravity 加载的插件，请为 MCP Pool 选择一个单独的上级目录。
+
+只用 Pi 时也请使用上面的安装命令。直接用 `pi install` 安装 npm 包不会创建共享命令。如果此前已在 Pi 注册 npm 包，请按提示移除该项，再运行上面的 `npx` 命令。
+
+更多 Pi 扩展见 [Orbit in Pi](https://github.com/Orbit-Labs-AI/Orbit-in-Pi)。
+
+从 Pi 专用版升级时，若尚无 `config.json`，安装程序会从 `~/.pi/agent/mcp-pool.json` 导入账号池，从 `~/.pi/agent/mcp-auth.json` 导入相应登录信息。核对无误后再运行 `mcp-pool migrate --remove-legacy`。
+
+| 宿主 | 注册方式 | MCP 服务名 | 附加能力 |
+| --- | --- | --- | --- |
+| Pi | `~/.pi/agent/settings.json` 本地包 | `exa`、`tavily` | `/mcp-pool` 命令、`mcp-pool` 技能 |
+| Codex | `~/.codex/config.toml` 中的 `[mcp_servers.*]` | `exa`、`tavily` | 技能软链至 `~/.codex/skills/mcp-pool` |
+| Claude Code | `CLAUDE_CODE_PLUGIN_DIRS` 列出插件目录或其父目录时使用插件，否则注册用户级服务 | 插件：`plugin:mcp-pool:exa`、`plugin:mcp-pool:tavily`；用户级：`exa`、`tavily` | 插件模式下有 `mcp-pool` 技能 |
+| Antigravity | 在 `~/.gemini/config/plugins.json` 中登记插件的上级目录 | `mcp-pool_exa`、`mcp-pool_tavily` | `mcp-pool` 技能 |
 
 ## 功能
 
-- **负载均衡。** `least-spend` 让各账号的花费保持同步（Exa 按美元，Tavily 按 credits）；当每个账号都有余额或预算时，改为让剩余额度同步。`least-in-flight-rr` 选择进行中调用最少的账号，再按权重轮询。进行中的调用会预占预计花费，因此并行调用会自然分散。
-- **故障切换与冷却。** HTTP 429 和限流提示让账号冷却 `cooldownSeconds`（120 秒）；额度和账单错误冷却 `quotaCooldownSeconds`（30 分钟）；登录被拒的账号在重新登录前不再使用。参数错误等客户端错误直接返回给调用方，不会换账号重试。
-- **花费统计。** 服务器报告的费用按账号和工具记录；没有报告时使用计费公式或估算。同一个 Exa `agent_run` 的多次轮询只计费一次，Tavily 按批次取整的 credits 也会对账。
-- **指定账号与亲和性。** 每个工具都多了一个可选参数 `account`，用于把一次调用固定到某个账号。Exa `agent_run` 的轮询和后续调用会回到发起它的账号。
-- **共享状态。** 所有宿主和进程共用同一份配置、同一个凭据库和同一组统计。新登录的账号或修改后的配置无需重启即可生效。
-- **状态工具。** 每个账号池会额外提供 `<pool>_pool_status`（例如 `exa_pool_status`），报告策略、账号、花费、冷却和重复登录。
+### 按花费均衡并自动避开限流
 
-## 各宿主如何加载
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/failover.zh-CN.dark.svg">
+  <img alt="请求在 primary、work 和 team 三条通道间流转：primary 遇到 HTTP 429 冷却 120 秒期间由 work 与 team 接管，work 在独立进程中刷新令牌不掉登录" src="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/failover.zh-CN.light.svg" width="840">
+</picture>
 
-插件目录 `~/.agents/plugins/mcp-pool` 是唯一的安装副本，各宿主通过各自的配置指向它：
+- **均衡花费：** `least-spend` 比较各账号每单位权重的花费。若候选账号都有余额或预算，且都知道总额度，则比较已用比例；不知道全部总额度时，比较每单位权重的剩余额度。`least-in-flight-rr` 优先选并发负载最低的账号，再按权重轮转。
+- **处理限额：** 限流（HTTP 429）会让账号冷却 `cooldownSeconds`（120 秒），额度耗尽则冷却 `quotaCooldownSeconds`（30 分钟）。自动调度会尝试其他可用账号。如果调用超时但上游可能仍在执行，就不再重发，并按估算费用记账。
+- **保护一次性令牌：** `mcp-pool refresh-tokens` 通常在独立进程中运行，宿主退出后仍能保存新令牌。若无法启动该进程，服务会自行刷新。调用最多等 10 秒，之后刷新仍可继续。
+- **保持研究任务的账号归属：** Exa Agent 的进度查询和后续请求会交给发起任务的账号，累计费用不重复计算。每个池最多记住最近的 500 个任务，最长保留七天。Exa `agent_run` 和 Tavily 研究工具的超时时间至少为 16 分钟。
+- **查看状态或指定账号：** `<pool>_pool_status` 会展示花费、冷却和团队名，不列出账号邮箱。传入 `account` 可以指定账号，失败时不再切换；如果上游工具本身定义了 `account`，该参数仍交给上游。
 
-| 宿主 | 注册方式 | MCP 服务器 | 附加内容 |
-| --- | --- | --- | --- |
-| pi | `~/.pi/agent/settings.json` 中的本地包（`pi install`） | 由扩展注册的 `exa`、`tavily` | `/mcp-pool` 命令、`mcp-pool` 技能 |
-| Codex | `~/.codex/config.toml` 中的 `[mcp_servers.exa]` 和 `[mcp_servers.tavily]` | `exa`、`tavily` | 技能链接到 `~/.codex/skills/mcp-pool` |
-| Claude Code | 当 `CLAUDE_CODE_PLUGIN_DIRS` 包含 `~/.agents/plugins` 时作为插件 `mcp-pool@inline` 加载；否则注册为用户级服务器 | `plugin:mcp-pool:exa`、`plugin:mcp-pool:tavily` | `mcp-pool` 技能（插件模式） |
-| Antigravity | 通过 `~/.gemini/config/plugins.json` 发现的原生插件（`plugin.json`、`mcp_config.json`） | `mcp-pool_exa`、`mcp-pool_tavily` | `mcp-pool` 技能 |
+### 添加和检查账号
 
-~~~mermaid
-flowchart LR
-  pi[pi] --> L["bin/mcp-pool serve &lt;pool&gt;"]
-  codex[Codex] --> L
-  claude[Claude Code] --> L
-  agy[Antigravity] --> L
-  L --> B[负载均衡器]
-  B --> S[("~/.config/mcp-pool<br/>配置、登录凭据、统计")]
-  B --> A1[账号 1] --> U[远程 MCP 服务器]
-  B --> A2[账号 2] --> U
-  B --> A3[账号 N] --> U
-~~~
+```sh
+mcp-pool login exa                      # 登录第一个账号（"primary"）
+mcp-pool login exa work --no-browser    # 添加第二个账号（在无痕窗口打开链接）
+mcp-pool login --all                    # 恢复所有掉线或被拒的账号
+mcp-pool status                         # 查看各账号花费、冷却与身份
+mcp-pool test                           # 并行测试已启用且已登录的账号
+```
 
-## 环境要求
+通过 SSH 登录或添加第二个账号时，可用 `--no-browser`，在无痕窗口打开授权链接，必要时粘贴跳转后的 `http://127.0.0.1:…` 地址。并行登录多个账号时必须自动回调，不能共用 `--callback-port`，也不能手动粘贴回调地址。
 
-- macOS 或 Linux。
-- Node.js 22.19 或更高版本。启动脚本会在 `PATH` 和常见安装位置中查找 Node.js，因此从桌面应用启动的宿主也能使用；可以用 `MCP_POOL_NODE` 指定路径。
-- 至少安装 pi、Codex、Claude Code、Antigravity 之一。未安装的宿主会被跳过。
+## 命令与设置
 
-本包没有 npm 依赖：[`@earendil-works/pi-mcp`](https://github.com/earendil-works/pi/tree/main/packages/mcp) 的 MCP 客户端和 OAuth 代码已打包在 `vendor/pi-mcp.mjs` 中。
+### 账号命令
 
-## 安装
+在 Pi 中，`/mcp-pool` 打开菜单，`/mcp-pool help` 列出命令。下表所有账号命令在 Pi 中都使用相同的参数，例如 `/mcp-pool status --json` 和 `/mcp-pool login exa --all`。输入时会提示命令、账号池及账号名。
 
-~~~sh
-npx @orbit-labs-ai/mcp-pool install
-~~~
-
-`install` 会把本包复制到 `~/.agents/plugins/mcp-pool`，把 `~/.local/bin/mcp-pool` 链接到其启动脚本，并向找到的每个宿主注册。命令是幂等的：更新后再运行一次即可。重启正在运行的智能体会话（pi 中也可以用 `/reload`）后插件生效。
-
-- `--hosts pi,codex,claude,agy` 只处理指定宿主；`--dry-run` 只显示计划，不做任何修改。
-- `--plugin-home <dir>`（或 `MCP_POOL_PLUGIN_HOME`）安装到其他目录。
-- 从源码安装：`git clone https://github.com/Orbit-Labs-AI/mcp-pool ~/.agents/plugins/mcp-pool`，然后运行 `~/.agents/plugins/mcp-pool/bin/mcp-pool install`。源码检出目录会被原地使用，永远不会被覆盖。
-
-`mcp-pool doctor` 显示已安装的版本、数据目录以及各宿主的加载方式。
-
-## 快速上手
-
-~~~sh
-mcp-pool login exa                 # 登录第一个账号（"primary"）
-mcp-pool login exa work --no-browser   # 第二个账号：在无痕窗口中打开链接
-mcp-pool login tavily --all        # 登录所有尚未登录的 Tavily 账号
-mcp-pool status                    # 账号、花费、冷却状态
-mcp-pool test                      # 逐个连接已登录账号
-~~~
-
-登录通过浏览器中的 OAuth 完成。`--no-browser` 只打印授权链接，适合 SSH 会话和第二个账号：请在无痕窗口中打开，以免重复授权同一个账号。在 SSH 会话中，可以把浏览器跳转后的 `http://127.0.0.1:…` 地址粘贴回终端。如果两个槽位登录到同一身份，mcp-pool 会发出警告。
-
-在 pi 中，`/mcp-pool` 会打开菜单，可查看状态、登录账号、切换策略和管理账号。
-
-## 命令
-
-| 命令 | 用途 |
+| 命令 | 说明 |
 | --- | --- |
-| `mcp-pool status [pool] [--sync] [--json]` | 显示账号、花费、冷却和身份；`--sync` 先刷新远程余额 |
-| `mcp-pool sync [pool]` | 刷新远程团队名称和实时余额 |
-| `mcp-pool login <pool> [account...] [--all] [--parallel] [--force] [--no-browser] [--callback-port <port>] [--timeout <sec>]` | 登录账号；新的名字会新增账号 |
-| `mcp-pool logout <pool> <account>` | 删除账号的令牌 |
-| `mcp-pool remove <pool> <account>` | 删除账号及其令牌 |
-| `mcp-pool enable \| disable <pool> <account>` | 启用或停用账号 |
-| `mcp-pool weight <pool> <account> <1-100>` | 轮询和花费均衡使用的权重 |
-| `mcp-pool add-key <pool> <account> (--env <VAR> \| --keychain <service>) [--mode header\|bearer\|query]` | 添加 API Key 账号 |
-| `mcp-pool strategy <pool> <least-spend\|least-in-flight-rr>` | 切换策略 |
-| `mcp-pool set-budget <pool> <account> <amount\|clear>` | 设置按余额均衡时使用的预算 |
-| `mcp-pool set-spend <pool> <account> <amount>` | 校准已记录的花费 |
-| `mcp-pool test [pool] [account]` | 连接已登录账号并报告失败 |
-| `mcp-pool reset-stats [pool]` | 清空计数、花费和冷却 |
-| `mcp-pool install \| uninstall \| doctor` | 安装、移除或检查各宿主的注册 |
-| `mcp-pool migrate [--from <dir>] [--overwrite] [--remove-legacy]` | 从早期仅支持 pi 的 mcp-pool 导入 |
-| `mcp-pool paths` | 打印数据和插件路径 |
-| `mcp-pool serve <pool>` | 宿主启动的 stdio MCP 服务器 |
+| `mcp-pool status [pool] [--sync] [--json]` | 查看账号、花费、冷却与身份（`--sync` 会先拉取远端实时余额）。 |
+| `mcp-pool sync [pool]` | 刷新远端团队名称与实时余额。 |
+| `mcp-pool login [pool] [account…] [--all] [--parallel] [--force] [--no-browser] [--callback-port <port>] [--timeout <sec>]` | 登录或新增账号。指定池名，或用 `--all` 恢复未登录或被拒的账号。`--force` 替换已有登录。每个账号默认等 300 秒，最短 15 秒。 |
+| `mcp-pool logout <pool> <account>` | 删除本地 OAuth 令牌，不删除外部保存的 API 密钥。 |
+| `mcp-pool remove <pool> <account>` | 删除账号及其令牌和统计记录。 |
+| `mcp-pool enable <pool> <account>` | 启用账号，同时清除冷却和登录失败标记。 |
+| `mcp-pool disable <pool> <account>` | 停用账号，保留账号数据。 |
+| `mcp-pool weight <pool> <account> <1-100>` | 设置均衡权重。 |
+| `mcp-pool strategy <pool> <least-spend\|least-in-flight-rr>` | 切换池的负载均衡策略。 |
+| `mcp-pool add-key <pool> <account> (--env <VAR> \| --keychain <service>) [--mode header\|bearer\|query] [--weight <n>]` | 使用环境变量或 macOS 钥匙串中的 API 密钥。 |
+| `mcp-pool set-budget <pool> <account> <amount\|clear>` | 设置或清除调度参考预算，不会强制限制支出。 |
+| `mcp-pool set-spend <pool> <account> <amount>` | 校准账号的已记录花费。 |
+| `mcp-pool test [pool] [account]` | 并行检查已启用且已登录的账号，报告连接错误。 |
+| `mcp-pool reset-stats [pool]` | 清零计数、花费与冷却状态。 |
 
-## 配置
+### 仅限终端
 
-数据保存在 `$MCP_POOL_HOME`，默认是 `~/.config/mcp-pool`（设置了 `$XDG_CONFIG_HOME` 时为 `$XDG_CONFIG_HOME/mcp-pool`）：
-
-| 文件 | 内容 |
+| 命令 | 说明 |
 | --- | --- |
-| `config.json` | 账号池和账号。第一次修改时创建；在此之前使用内置的 Exa 和 Tavily 账号池 |
-| `auth.json` | OAuth 令牌和客户端状态（权限 600）。不要复制到其他机器：一台机器刷新令牌会使另一台的令牌失效 |
-| `state.json` | 统计、冷却、轮询游标和 `agent_run` 亲和性 |
-| `cache/<pool>-tools.json` | 最近一次的工具列表，服务器启动时无需等待网络 |
+| `mcp-pool install [--hosts <list>] [--plugin-home <dir>] [--dry-run] [--force]` | 注册宿主。若目标目录是 Git 工作区，请先移走该目录。`--force` 会删除被替换的目录。 |
+| `mcp-pool uninstall [--hosts <list>] [--plugin-home <dir>] [--dry-run] [--remove-files]` | 取消宿主注册，可选择同时删除部署副本。 |
+| `mcp-pool doctor [--json] [--plugin-home <dir>]` | 对照 `config.json` 检查所有宿主，有问题时返回退出码 1。 |
+| `mcp-pool migrate [--from <dir>] [--overwrite] [--remove-legacy]` | 从旧版 Pi 专用 `mcp-pool` 导入配置和令牌。 |
+| `mcp-pool paths` | 打印数据目录与插件部署目录。 |
+| `mcp-pool serve <pool>` | 启动供宿主调用的 stdio MCP 服务。 |
 
-`config.json` 示例：
+### 配置
 
-~~~json
+各宿主应使用同一数据目录。可设置 `MCP_POOL_HOME`，否则使用 `$XDG_CONFIG_HOME/mcp-pool`（通常为 `~/.config/mcp-pool`）。运行 `mcp-pool paths` 核对路径。账号、策略和冷却设置对后续调用生效。增删池或修改宿主超时时间后，重新运行 `mcp-pool install`，并重新加载 Pi。
+
+```json
 {
   "version": 1,
   "pools": {
@@ -123,7 +119,6 @@ mcp-pool test                      # 逐个连接已登录账号
       "strategy": "least-spend",
       "cooldownSeconds": 120,
       "quotaCooldownSeconds": 1800,
-      "timeoutSeconds": 900,
       "accounts": [
         { "name": "primary", "authServer": "exa", "enabled": true, "weight": 1 },
         { "name": "work", "authServer": "exa-work", "enabled": true, "weight": 2, "budget": 20 }
@@ -131,51 +126,46 @@ mcp-pool test                      # 逐个连接已登录账号
     }
   }
 }
-~~~
+```
 
-账号池字段：`url`（必填）、`provider`（`exa` 或 `tavily`；默认取账号池名称，决定使用哪种计费模型）、`description`、`strategy`、`cooldownSeconds`、`quotaCooldownSeconds`、`timeoutSeconds`、`balanceRefreshSeconds`、`oauth`（登录设置，例如 `clientRegistration`、`clientName`、`callbackPort`、`scope`）以及 `exposure`（仅 pi 使用：`codemode`、`deferred`、`direct` 或 `hidden`）。
+- **账号池：** 除本机回环地址外，`url` 必须使用 HTTPS。`provider` 默认为池名。内置 Exa 和 Tavily 池使用 `least-spend`；自定义配置省略 `strategy` 时使用 `least-in-flight-rr`。`timeoutSeconds` 默认为 120 秒（内置 Exa 池设为 900 秒），`balanceRefreshSeconds` 默认为 300 秒。`oauth` 配置登录选项；`exposure` 仅用于 Pi（`codemode`、`deferred`、`direct`、`hidden`）。
+- **账号：** 每个 OAuth 账号应使用不同的 `authServer`。`authType` 默认为 `oauth`；`api-key` 从 `apiKeyEnv` 或 `keychainService` 读取密钥。查询余额时，Tavily OAuth 账号可设置 `usageApiKeyEnv` 或 `usageKeychainService`，Exa 团队管理密钥可通过 `balanceApiKeyEnv` 或 `balanceKeychainService` 指定。
 
-账号字段：`name`、`authServer`（凭据键；`primary` 默认为账号池名称，其他账号默认为 `<pool>-<account>`）、`enabled`、`weight`、`budget` 和 `authType`（`oauth` 或 `api-key`）。API Key 账号从 `apiKeyEnv` 或 macOS 钥匙串条目 `keychainService` 读取密钥，按 `apiKeyMode`（`header`、`bearer` 或 `query`）发送。可选的实时余额：Tavily 使用 `usageApiKeyEnv` 或 `usageKeychainService` 调用 `/usage`；Exa 使用 `balanceApiKeyEnv` 或 `balanceKeychainService` 提供团队管理服务密钥。
+## 工作原理
 
-环境变量：`MCP_POOL_HOME`、`MCP_POOL_PLUGIN_HOME`、`MCP_POOL_NODE`，以及宿主位置 `PI_CODING_AGENT_DIR`、`CODEX_HOME`、`CLAUDE_CONFIG_DIR` 和 `CLAUDE_CODE_PLUGIN_DIRS`。
+每个宿主通过 stdio 启动 `bin/mcp-pool serve <pool>`。已有工具缓存时，服务可以立即返回列表，五秒后再预热连接。没有缓存时，初始化就会连接上游。
 
-## 隐私与网络访问
+文件锁协调令牌刷新和对 `auth.json`、`state.json` 的写入。统计文件被占用时，更新暂存在内存中，进程崩溃可能导致未保存的更新丢失。状态报告显示当前进程待保存或已丢弃的更新。
 
-- mcp-pool 只连接 `config.json` 中的 MCP 服务器及其 OAuth 授权服务器；在配置了相应密钥时，还会访问 Tavily 的 `/usage` API 和 Exa 的团队管理 API。Exa 团队名称使用账号自己的令牌从 `api.exa.ai` 获取。
-- 令牌只保存在本机的 `auth.json` 中。工具调用和结果原样经过 mcp-pool，只会移除 `account` 参数并添加 `_meta.pool*` 字段。
-- 为了让已有登录继续有效，OAuth 使用 pi 公开的客户端元数据文档（<https://pi.dev/oauth>）标识自己。在账号池上设置 `"oauth": { "clientRegistration": "dcr", "clientName": "mcp-pool" }` 即可改为注册独立的客户端，此后账号需要重新登录。
-- 日志写入宿主的 MCP 日志（stderr），只包含账号名和工具名，从不包含令牌。
+若服务商拒绝某个账号却接受其他账号，该账号会暂停使用，直到凭据变化或一小时后。若尝试的账号都被拒绝，则只暂停 15 秒。下一次调用可提前试用其中一个账号。
 
-## 从仅支持 pi 的 mcp-pool 迁移
+## 文件、网络与隐私
 
-早期版本位于 `~/.pi/agent`（`mcp-pool.json`、`mcp-auth.json`、`local/mcp-pool`）。当 `config.json` 尚不存在时，`mcp-pool install` 会导入其中的账号池、登录凭据、统计和工具缓存。随后 `mcp-pool migrate --remove-legacy` 会从 `mcp-auth.json` 中删除已迁移的登录凭据（其他条目保留），并删除旧文件、旧启动脚本，以及 pi `mcp.json` 中启动旧脚本的 `exa` 和 `tavily` 条目。
+| 路径 | 内容 | 保留期限 |
+| --- | --- | --- |
+| `~/.config/mcp-pool/config.json` | 池、策略与账号列表 | 直到修改或删除 |
+| `~/.config/mcp-pool/auth.json` | 私有 OAuth 令牌（切勿复制到其他机器） | 直到 `logout` 或删除 |
+| `~/.config/mcp-pool/state.json` | 花费、冷却、轮转游标与 Exa 任务归属 | `reset-stats` 会保留任务归属与团队名 |
+| `~/.config/mcp-pool/cache/<pool>-tools.json` | 缓存的工具列表，用于快速启动 | 每次连接时刷新 |
+| `~/.agents/plugins/mcp-pool` | 所有宿主共用的发布快照 | 直到 `uninstall --remove-files` |
 
-## 开发
+- **网络：** 调用会发往配置的 MCP 服务和 OAuth 服务。MCP Pool 不会通过 `roots/list` 向远程服务提供工作目录路径。有相应密钥时，通过 Tavily `/usage` 或 Exa 团队管理接口查询余额。查询 Exa 团队名时会使用该账号的凭据访问 `api.exa.ai`。
+- **隐私：** 服务会隐去回复、进度和日志中的已知凭据。stderr 日志可能包含工具名、账号名、耗时、结果和错误详情。请勿分享终端中 `status` 和 `login` 的输出。`status` 可能包含邮箱和错误详情，`login` 和 `status --json` 还可能包含完整 ID。切勿分享 `auth.json`。请勿将密钥写入池的 URL。
 
-~~~sh
-npm test          # 单元、账号池、stdio 服务器和安装测试（不联网，不产生付费调用）
-npm run check     # 检查所有脚本和启动脚本的语法、清单文件以及统一的版本号
-npm run vendor    # 从固定版本的 @earendil-works/pi-mcp 重新生成 vendor/pi-mcp.mjs
-~~~
+## 限制
 
-测试使用本地模拟 MCP 服务器和临时主目录，不会改动你的配置。手动检查时可用 `--plugin-home` 或 `MCP_POOL_HOME` 指定位置。
-
-## 局限
-
-- 仅支持 macOS 和 Linux，不支持 Windows 宿主。
-- 只有 Exa 和 Tavily 有计费模型；其他服务每次调用按 1 个单位计。
-- 登录需要有人在浏览器中确认授权。
-- 没有设置 `CLAUDE_CODE_PLUGIN_DIRS` 时，Claude Code 只会得到用户级 MCP 服务器，没有技能。
+- **仅支持 macOS 与 Linux：** 不支持 Windows 宿主。
+- **登录需人工浏览器授权：** OAuth 需要本人在浏览器确认；不要把 `auth.json` 复制到第二台机器，否则一台刷新后另一台会立刻失效。
+- **费用：** 优先使用服务返回的费用，缺失时估算 Exa 和 Tavily 的花费。其他服务每次成功调用计一个单位。
+- **Claude Code 技能：** 仅在插件模式下可用。只注册用户级服务不会加载技能。
 
 ## 卸载
 
-~~~sh
+```sh
+mcp-pool paths  # 卸载前核对数据和插件目录
 mcp-pool uninstall --remove-files
-rm -rf ~/.config/mcp-pool    # 账号池、登录凭据和统计
-~~~
+```
 
-`uninstall` 会移除各宿主的注册（pi 包、Codex 服务器与技能链接、Claude Code 用户级服务器）以及命令链接；`--remove-files` 还会删除已部署的插件目录（git 检出目录除外）。Antigravity 的 `plugins.json` 条目会保留，因为它可能还列出了其他插件；删除插件目录即可让 mcp-pool 不再加载。
+`uninstall` 移除宿主注册和命令软链接。加上 `--remove-files` 还会删除部署副本，让按目录加载插件的宿主卸载插件，同时保留宿主设置中的共享插件目录。如果取消注册失败，或检测到其他宿主仍在使用，命令和文件会保留。账号池、令牌和统计仍在数据目录中，只有确定不再需要时才单独删除该目录。
 
-## 许可证
-
-[MIT](LICENSE)。`vendor/pi-mcp.mjs` 打包了 MIT 许可的代码，详见 [vendor/THIRD_PARTY_NOTICES.md](vendor/THIRD_PARTY_NOTICES.md)。
+基于 [MIT](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/LICENSE) 协议开源。`vendor/pi-mcp.mjs` 内嵌了 MIT 协议代码，详见 [vendor/THIRD_PARTY_NOTICES.md](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/vendor/THIRD_PARTY_NOTICES.md)。

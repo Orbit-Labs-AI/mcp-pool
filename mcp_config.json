@@ -6,7 +6,8 @@
         "${PLUGIN_ROOT}/bin/mcp-pool",
         "serve",
         "exa"
-      ]
+      ],
+      "timeoutSeconds": 1020
     },
     "tavily": {
       "command": "sh",
@@ -14,7 +15,8 @@
         "${PLUGIN_ROOT}/bin/mcp-pool",
         "serve",
         "tavily"
-      ]
+      ],
+      "timeoutSeconds": 1020
     }
   }
 }

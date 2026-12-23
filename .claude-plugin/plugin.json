@@ -1,7 +1,7 @@
 {
   "name": "mcp-pool",
-  "version": "0.0.1",
-  "description": "Load-balances the Exa and Tavily MCP servers across many signed-in accounts, with failover, cooldowns and spend tracking. Installs once for pi, Codex, Claude Code and Antigravity (agy).",
+  "version": "0.1.0",
+  "description": "Share Exa and Tavily MCP accounts across Pi, Codex, Claude Code and Antigravity with automatic failover, cooldowns and spend tracking.",
   "author": {
     "name": "Orbit Labs AI",
     "url": "https://github.com/Orbit-Labs-AI"

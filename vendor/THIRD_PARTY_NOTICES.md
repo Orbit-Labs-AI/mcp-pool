@@ -1,6 +1,6 @@
 # Third-party notices
 
-`vendor/pi-mcp.mjs` is a bundle of [`@earendil-works/pi-mcp`](https://github.com/earendil-works/pi/tree/main/packages/mcp) 1.9.1, built by `scripts/vendor.mjs`. It is distributed under the MIT License below. pi-mcp includes code derived from the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk), also under the MIT License below.
+`vendor/pi-mcp.mjs` is a bundle of [`@earendil-works/pi-mcp`](https://github.com/earendil-works/pi/tree/main/packages/mcp) 1.11.0, built by `scripts/vendor.mjs`. It is distributed under the MIT License below. pi-mcp includes code derived from the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk), also under the MIT License below.
 
 ## @earendil-works/pi-mcp
 

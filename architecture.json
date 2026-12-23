@@ -1,0 +1,17 @@
+{
+  "layers": [
+    { "name": "entry", "modules": ["src/index.mjs", "pi"] },
+    { "name": "fronts", "modules": ["src/cli", "src/pi", "src/server"] },
+    { "name": "commands", "modules": ["src/commands", "src/setup"] },
+    { "name": "words", "modules": ["src/words"] },
+    { "name": "operations", "modules": ["src/admin"] },
+    { "name": "pool", "modules": ["src/pool"] },
+    { "name": "accounts", "modules": ["src/accounts"] },
+    { "name": "providers", "modules": ["src/providers"] },
+    { "name": "store", "modules": ["src/store"] },
+    { "name": "base", "modules": ["src/base", "src/identity.mjs"] }
+  ],
+  "uses": {
+    "src/cli": ["src/server"]
+  }
+}

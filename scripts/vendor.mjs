@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PI_MCP_VERSION = "1.9.1";
+const PI_MCP_VERSION = "1.11.0";
 const ESBUILD_VERSION = "0.28.2";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUTFILE = join(ROOT, "vendor", "pi-mcp.mjs");
@@ -42,6 +42,7 @@ export {
 // The marker is assembled so that tools do not mistake this script itself for generated code.
 const GENERATED_MARKER = ["@", "generated"].join("");
 const BANNER = [
+  "// @ts-nocheck",
   `// ${GENERATED_MARKER} by scripts/vendor.mjs: rebuild it with that script instead of changing it here.`,
   `// Bundled from @earendil-works/pi-mcp@${PI_MCP_VERSION} (MIT, Copyright (c) 2026 Earendil Inc.,`,
   "// https://github.com/earendil-works/pi/tree/main/packages/mcp), which includes code derived from",
@@ -76,7 +77,7 @@ function main() {
         `--banner:js=${BANNER}`,
         `--outfile=${OUTFILE}`,
       ],
-      work
+      work,
     );
     const size = readFileSync(OUTFILE).length;
     process.stdout.write(`Wrote ${OUTFILE} (${size} bytes) from @earendil-works/pi-mcp@${PI_MCP_VERSION}.\n`);

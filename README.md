@@ -1,120 +1,116 @@
-# mcp-pool
+# MCP Pool
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/README.zh-CN.md)
 
-> **This repository is archived.** MCP Pool is now developed and released from [Orbit-Labs-AI/Orbit-Tools](https://github.com/Orbit-Labs-AI/Orbit-Tools/tree/main/MCP/mcp-pool) (`MCP/mcp-pool`), which carries this history. Install the current release with `npx @orbit-labs-ai/mcp-pool@latest install`.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/LICENSE)
+[![npm](https://img.shields.io/npm/v/@orbit-labs-ai/mcp-pool?logo=npm&label=npm)](https://www.npmjs.com/package/@orbit-labs-ai/mcp-pool)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
-[![npm](https://img.shields.io/npm/v/@orbit-labs-ai/mcp-pool)](https://www.npmjs.com/package/@orbit-labs-ai/mcp-pool)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Node.js 22.19+](https://img.shields.io/badge/node-%3E%3D22.19-339933)
+Share Exa and Tavily accounts across **Pi**, **Codex**, **Claude Code**, and **Antigravity (`agy`)**. Each host runs a local MCP server for each pool. The servers share sign-ins and spend records, and can switch accounts when one reaches its limit.
 
-mcp-pool puts several accounts of a remote MCP service behind one local MCP server. Every tool call goes to the account that is best placed to take it, and a call that hits a rate limit, an exhausted quota or an expired sign-in moves on to the next account. It ships pools for [Exa](https://exa.ai) and [Tavily](https://tavily.com) and installs once for four agent hosts: **pi**, **Codex**, **Claude Code** and **Antigravity (agy)**.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/hosts.en.dark.svg">
+  <img alt="Pi, Codex, Claude Code, and Antigravity using local MCP servers that share ~/.config/mcp-pool and balance calls across Exa and Tavily accounts" src="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/hosts.en.light.svg" width="840">
+</picture>
 
-## What it does
+## Install and sign in
 
-- **Load balancing.** `least-spend` keeps the spend of the accounts in step (USD for Exa, credits for Tavily), or their remaining balance or budget when every account has one. `least-in-flight-rr` picks the account with the fewest running calls, then rotates by weight. Running calls reserve their expected cost, so parallel calls spread out.
-- **Failover and cooldowns.** HTTP 429 and rate-limit messages pause an account for `cooldownSeconds` (120 s); quota and billing errors for `quotaCooldownSeconds` (30 min); a rejected sign-in until the account signs in again. Client errors, such as an invalid argument, return to the caller without trying another account.
-- **Spend tracking.** Costs reported by the server are recorded per account and tool; otherwise a billing formula or estimate is used. Repeated polls of one Exa `agent_run` are charged once, and Tavily's per-batch credit rounding is reconciled.
-- **Pinning and affinity.** Every tool gains an optional `account` argument that pins a call to one account. Polls and follow-ups of an Exa `agent_run` go back to the account that started the run.
-- **One shared state.** All hosts and processes share one configuration, one credential store and one set of statistics. A new sign-in or a configuration change reaches running servers without a restart.
-- **A status tool.** Each pool adds `<pool>_pool_status` (for example `exa_pool_status`), which reports strategy, accounts, spend, cooldowns and duplicate sign-ins.
+You need macOS or Linux, Node.js 22.19 or later, and at least one of the hosts below. If a desktop app cannot find Node.js, set `MCP_POOL_NODE` to the full path of the Node.js executable.
 
-## How the hosts load it
+```sh
+npx @orbit-labs-ai/mcp-pool@latest install
+mcp-pool doctor
+mcp-pool login exa      # For Tavily instead, run mcp-pool login tavily
+mcp-pool status
+```
 
-The plugin directory, `~/.agents/plugins/mcp-pool`, is the single installed copy. Each host reaches it through its own configuration:
+Approve the sign-in in your browser. To use both services, also run `mcp-pool login tavily`. Restart your hosts after installation. In Pi, `/reload` is enough the first time. To update, rerun the `npx` command and restart Pi so the `/mcp-pool` command also picks up the new version.
 
-| Host | How it is registered | MCP servers | Extras |
+The installer copies the package to `~/.agents/plugins/mcp-pool`, links `~/.local/bin/mcp-pool` if free, and registers the `exa` and `tavily` pools with the hosts it finds. If your shell cannot find the command, check that `~/.local/bin` is on your `PATH`.
+
+Add `--dry-run` after `install` to preview changes, or `--hosts pi,codex` to select specific hosts. To choose the plugin directory, use `--plugin-home <dir>` or set `MCP_POOL_PLUGIN_HOME`.
+
+Antigravity discovers plugins in the **parent** of the plugin directory (by default, `~/.agents/plugins`). If that folder contains plugins you don’t want Antigravity to load, choose a plugin directory with a dedicated parent.
+
+Use the installer even if you only use Pi. Installing the npm package directly with `pi install` skips the shared CLI. If Pi already lists the npm package, remove that registration as instructed and rerun the `npx` command.
+
+For more Pi extensions, see [Orbit in Pi](https://github.com/Orbit-Labs-AI/Orbit-in-Pi).
+
+If you're upgrading from the Pi-only version and have no `config.json`, the installer imports pools from `~/.pi/agent/mcp-pool.json` and the matching sign-ins from `~/.pi/agent/mcp-auth.json`. Check them before running `mcp-pool migrate --remove-legacy`.
+
+| Host | Registration | MCP servers | Extras |
 | --- | --- | --- | --- |
-| pi | Local package in `~/.pi/agent/settings.json` (`pi install`) | `exa`, `tavily`, registered by the extension | `/mcp-pool` command, `mcp-pool` skill |
-| Codex | `[mcp_servers.exa]` and `[mcp_servers.tavily]` in `~/.codex/config.toml` | `exa`, `tavily` | skill linked at `~/.codex/skills/mcp-pool` |
-| Claude Code | Plugin `mcp-pool@inline` when `CLAUDE_CODE_PLUGIN_DIRS` lists `~/.agents/plugins`; otherwise user-scope servers | `plugin:mcp-pool:exa`, `plugin:mcp-pool:tavily` | `mcp-pool` skill (plugin mode) |
-| Antigravity | Native plugin (`plugin.json`, `mcp_config.json`) found through `~/.gemini/config/plugins.json` | `mcp-pool_exa`, `mcp-pool_tavily` | `mcp-pool` skill |
+| Pi | Local package in `~/.pi/agent/settings.json` | `exa`, `tavily` | `/mcp-pool` command, `mcp-pool` skill |
+| Codex | `[mcp_servers.exa]` / `[mcp_servers.tavily]` in `~/.codex/config.toml` | `exa`, `tavily` | Skill linked in `~/.codex/skills/mcp-pool` |
+| Claude Code | Plugin if `CLAUDE_CODE_PLUGIN_DIRS` lists the plugin or its parent; otherwise user servers | Plugin: `plugin:mcp-pool:exa`, `plugin:mcp-pool:tavily`; user: `exa`, `tavily` | `mcp-pool` skill in plugin mode |
+| Antigravity | Plugin parent directory in `~/.gemini/config/plugins.json` | `mcp-pool_exa`, `mcp-pool_tavily` | `mcp-pool` skill |
 
-~~~mermaid
-flowchart LR
-  pi[pi] --> L["bin/mcp-pool serve &lt;pool&gt;"]
-  codex[Codex] --> L
-  claude[Claude Code] --> L
-  agy[Antigravity] --> L
-  L --> B[Balancer]
-  B --> S[("~/.config/mcp-pool<br/>config, sign-ins, statistics")]
-  B --> A1[Account 1] --> U[Remote MCP server]
-  B --> A2[Account 2] --> U
-  B --> A3[Account N] --> U
-~~~
+## Features
 
-## Requirements
+### Balance spend and fail over automatically
 
-- macOS or Linux.
-- Node.js 22.19 or newer. The launcher finds it on `PATH` or in common install locations, so hosts started from a desktop app work too; set `MCP_POOL_NODE` to override.
-- Any of pi, Codex, Claude Code or Antigravity. Hosts that are not installed are skipped.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/failover.en.dark.svg">
+  <img alt="Requests flowing across primary, work, and team lanes: primary pauses 120s on HTTP 429 while work and team continue, and work refreshes its OAuth token in a detached process" src="https://raw.githubusercontent.com/Orbit-Labs-AI/mcp-pool/main/assets/failover.en.light.svg" width="840">
+</picture>
 
-The package has no npm dependencies: the MCP client and OAuth code of [`@earendil-works/pi-mcp`](https://github.com/earendil-works/pi/tree/main/packages/mcp) is bundled in `vendor/pi-mcp.mjs`.
+- **Balance spend:** `least-spend` compares spend per unit of weight. When every candidate has a known balance or budget, it compares the fraction used if all limits are known, otherwise the remaining amount per unit of weight. `least-in-flight-rr` prefers the least busy accounts and rotates by weight.
+- **Handle limits:** a rate limit (HTTP 429) pauses the account for `cooldownSeconds` (120 s); an exhausted quota pauses it for `quotaCooldownSeconds` (30 min). Automatic routing tries another available account. A call that timed out and may still be running is not sent again; its estimated cost counts.
+- **Protect single-use tokens:** `mcp-pool refresh-tokens` normally runs in a detached process so it can save the new tokens after the host exits. If that process cannot start, the server refreshes in place. A call waits up to 10 seconds for a refresh; the refresh can continue after that.
+- **Keep research on one account:** the pool routes Exa Agent status checks and follow-ups to the account that started the run, counting its cumulative cost once. It remembers up to 500 recent runs per pool for up to seven days. Exa `agent_run` and Tavily research calls get at least 16 minutes.
+- **Inspect or pin:** `<pool>_pool_status` shows spend, cooldowns and team names without account email addresses. Pass `account` to pin a call without failover, unless the upstream tool already defines its own `account` argument.
 
-## Install
+### Add and check accounts
 
-~~~sh
-npx @orbit-labs-ai/mcp-pool install
-~~~
+```sh
+mcp-pool login exa                      # sign in the first account ("primary")
+mcp-pool login exa work --no-browser    # add a second account in a private window
+mcp-pool login --all                    # renew signed-out or refused accounts
+mcp-pool status                         # inspect spend, cooldowns, and identities
+mcp-pool test                           # check enabled, signed-in accounts in parallel
+```
 
-`install` copies the package to `~/.agents/plugins/mcp-pool`, links `~/.local/bin/mcp-pool` to its launcher, and registers it with every host it finds. It is idempotent: run it again after an update. Restart running agent sessions (or `/reload` in pi) to load the plugin.
+Use `--no-browser` over SSH or for a second account. Open the link in a private window and paste the `http://127.0.0.1:…` redirect URL back if needed. Multiple parallel sign-ins need automatic callbacks; they cannot share `--callback-port` or accept pasted redirects.
 
-- `--hosts pi,codex,claude,agy` limits the hosts; `--dry-run` shows the plan without changing anything.
-- `--plugin-home <dir>` (or `MCP_POOL_PLUGIN_HOME`) installs somewhere else.
-- From a checkout: `git clone https://github.com/Orbit-Labs-AI/mcp-pool ~/.agents/plugins/mcp-pool`, then `~/.agents/plugins/mcp-pool/bin/mcp-pool install`. A checkout is used in place and never overwritten.
+## Commands and settings
 
-`mcp-pool doctor` shows the installed version, the data directory and how each host loads the plugin.
+### Account commands
 
-## Quick start
+In Pi, `/mcp-pool` opens the menu and `/mcp-pool help` lists the commands. Every account command below accepts the same arguments in Pi: type `/mcp-pool status --json` or `/mcp-pool login exa --all`. Pi suggests commands, pools and account names as you type.
 
-~~~sh
-mcp-pool login exa                 # signs in the first account ("primary")
-mcp-pool login exa work --no-browser   # a second account; open the URL in a private window
-mcp-pool login tavily --all        # every configured Tavily account that is not signed in yet
-mcp-pool status                    # accounts, spend, cooldowns
-mcp-pool test                      # connects each signed-in account
-~~~
-
-Sign-in uses OAuth in the browser. `--no-browser` only prints the authorization URL, which suits SSH sessions and second accounts: open it in a private window so that you do not approve the same account twice. In an SSH session you can paste the redirected `http://127.0.0.1:…` URL back into the terminal. mcp-pool warns when two slots sign in to the same identity.
-
-In pi, `/mcp-pool` opens a menu for status, sign-in, strategy and account management.
-
-## Commands
-
-| Command | Purpose |
+| Command | Action |
 | --- | --- |
-| `mcp-pool status [pool] [--sync] [--json]` | Show accounts, spend, cooldowns and identities; `--sync` refreshes remote balances first |
-| `mcp-pool sync [pool]` | Refresh remote team names and live balances |
-| `mcp-pool login <pool> [account...] [--all] [--parallel] [--force] [--no-browser] [--callback-port <port>] [--timeout <sec>]` | Sign accounts in; a new name adds the account |
-| `mcp-pool logout <pool> <account>` | Delete an account's tokens |
-| `mcp-pool remove <pool> <account>` | Delete the account and its tokens |
-| `mcp-pool enable \| disable <pool> <account>` | Include or exclude an account |
-| `mcp-pool weight <pool> <account> <1-100>` | Weight for round-robin and spend balancing |
-| `mcp-pool add-key <pool> <account> (--env <VAR> \| --keychain <service>) [--mode header\|bearer\|query]` | Add an API-key account |
-| `mcp-pool strategy <pool> <least-spend\|least-in-flight-rr>` | Switch the strategy |
-| `mcp-pool set-budget <pool> <account> <amount\|clear>` | Budget for balance-aware balancing |
-| `mcp-pool set-spend <pool> <account> <amount>` | Calibrate the recorded spend |
-| `mcp-pool test [pool] [account]` | Connect signed-in accounts and report failures |
-| `mcp-pool reset-stats [pool]` | Clear counters, spend and cooldowns |
-| `mcp-pool install \| uninstall \| doctor` | Set up, remove or inspect the host registrations |
-| `mcp-pool migrate [--from <dir>] [--overwrite] [--remove-legacy]` | Import from the earlier pi-only mcp-pool |
-| `mcp-pool paths` | Print the data and plugin paths |
-| `mcp-pool serve <pool>` | The stdio MCP server that hosts start |
+| `mcp-pool status [pool] [--sync] [--json]` | Show accounts, spend, cooldowns, and identities (`--sync` refreshes live balances). |
+| `mcp-pool sync [pool]` | Refresh remote team names and live balances. |
+| `mcp-pool login [pool] [account…] [--all] [--parallel] [--force] [--no-browser] [--callback-port <port>] [--timeout <sec>]` | Sign in or add accounts. Name a pool or use `--all` for signed-out or refused accounts. `--force` replaces existing sign-ins. Timeout: 300 s per account, minimum 15 s. |
+| `mcp-pool logout <pool> <account>` | Delete stored OAuth tokens. External API keys stay in their source. |
+| `mcp-pool remove <pool> <account>` | Remove an account, its tokens, and its statistics. |
+| `mcp-pool enable <pool> <account>` | Enable an account and clear its cooldown and sign-in error. |
+| `mcp-pool disable <pool> <account>` | Stop using an account without deleting it. |
+| `mcp-pool weight <pool> <account> <1-100>` | Set relative weight for load balancing. |
+| `mcp-pool strategy <pool> <least-spend\|least-in-flight-rr>` | Switch the pool's load-balancing strategy. |
+| `mcp-pool add-key <pool> <account> (--env <VAR> \| --keychain <service>) [--mode header\|bearer\|query] [--weight <n>]` | Use a key from an environment variable or the macOS Keychain. |
+| `mcp-pool set-budget <pool> <account> <amount\|clear>` | Set or clear a budget for routing. This is not a spending cap. |
+| `mcp-pool set-spend <pool> <account> <amount>` | Calibrate recorded spend for an account. |
+| `mcp-pool test [pool] [account]` | Check enabled, signed-in accounts in parallel and report errors. |
+| `mcp-pool reset-stats [pool]` | Clear counters, spend, and cooldowns. |
 
-## Configuration
+### Terminal only
 
-Data lives in `$MCP_POOL_HOME`, by default `~/.config/mcp-pool` (`$XDG_CONFIG_HOME/mcp-pool` when that is set):
-
-| File | Contents |
+| Command | Action |
 | --- | --- |
-| `config.json` | Pools and accounts. Created on the first change; until then the built-in Exa and Tavily pools apply |
-| `auth.json` | OAuth tokens and client state (mode 600). Never copy it to another machine: a refresh on one machine invalidates the other's token |
-| `state.json` | Statistics, cooldowns, round-robin cursor and `agent_run` affinity |
-| `cache/<pool>-tools.json` | The last tool list, so servers start without waiting for the network |
+| `mcp-pool install [--hosts <list>] [--plugin-home <dir>] [--dry-run] [--force]` | Register hosts. Move an existing checkout aside first. `--force` deletes the directory it replaces. |
+| `mcp-pool uninstall [--hosts <list>] [--plugin-home <dir>] [--dry-run] [--remove-files]` | Unregister hosts; optionally remove the deployed copy. |
+| `mcp-pool doctor [--json] [--plugin-home <dir>]` | Check every host against `config.json`; exits with code 1 on problems. |
+| `mcp-pool migrate [--from <dir>] [--overwrite] [--remove-legacy]` | Import pools and tokens from the earlier Pi-only `mcp-pool`. |
+| `mcp-pool paths` | Print the data and deployed plugin paths. |
+| `mcp-pool serve <pool>` | Run the stdio MCP server started by hosts. |
 
-An example `config.json`:
+### Configuration
 
-~~~json
+All hosts must use the same data directory. Set `MCP_POOL_HOME` or use `$XDG_CONFIG_HOME/mcp-pool` (normally `~/.config/mcp-pool`). Run `mcp-pool paths` to check. Account, strategy and cooldown changes apply to new calls. After adding or removing pools or changing host timeouts, run `mcp-pool install` again and reload Pi.
+
+```json
 {
   "version": 1,
   "pools": {
@@ -123,7 +119,6 @@ An example `config.json`:
       "strategy": "least-spend",
       "cooldownSeconds": 120,
       "quotaCooldownSeconds": 1800,
-      "timeoutSeconds": 900,
       "accounts": [
         { "name": "primary", "authServer": "exa", "enabled": true, "weight": 1 },
         { "name": "work", "authServer": "exa-work", "enabled": true, "weight": 2, "budget": 20 }
@@ -131,51 +126,46 @@ An example `config.json`:
     }
   }
 }
-~~~
+```
 
-Pool fields: `url` (required), `provider` (`exa` or `tavily`; defaults to the pool name and selects the cost model), `description`, `strategy`, `cooldownSeconds`, `quotaCooldownSeconds`, `timeoutSeconds`, `balanceRefreshSeconds`, `oauth` (sign-in settings such as `clientRegistration`, `clientName`, `callbackPort`, `scope`) and `exposure` (pi only: `codemode`, `deferred`, `direct` or `hidden`).
+- **Pools:** `url` must use HTTPS except for local loopback. `provider` defaults to the pool name. The built-in Exa and Tavily pools use `least-spend`; omitting `strategy` in a custom configuration selects `least-in-flight-rr`. `timeoutSeconds` defaults to 120 (the built-in Exa pool sets 900). `balanceRefreshSeconds` defaults to 300. `oauth` configures sign-in; `exposure` is Pi-only (`codemode`, `deferred`, `direct`, `hidden`).
+- **Accounts:** use a distinct `authServer` for each OAuth account. `authType` defaults to `oauth`; `api-key` reads `apiKeyEnv` or `keychainService`. For balances, configure `usageApiKeyEnv` or `usageKeychainService` for Tavily OAuth accounts, and `balanceApiKeyEnv` or `balanceKeychainService` for an Exa team-management key.
 
-Account fields: `name`, `authServer` (credential key; defaults to the pool name for `primary` and `<pool>-<account>` otherwise), `enabled`, `weight`, `budget`, and `authType` (`oauth` or `api-key`). API-key accounts read the key from `apiKeyEnv` or the macOS keychain item `keychainService`, sent as `apiKeyMode` `header`, `bearer` or `query`. Optional live balances: `usageApiKeyEnv` or `usageKeychainService` for Tavily's `/usage`, and `balanceApiKeyEnv` or `balanceKeychainService` for an Exa team-management service key.
+## How it works
 
-Environment variables: `MCP_POOL_HOME`, `MCP_POOL_PLUGIN_HOME`, `MCP_POOL_NODE`, and the host locations `PI_CODING_AGENT_DIR`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_PLUGIN_DIRS`.
+Each host starts `bin/mcp-pool serve <pool>` over stdio. With cached tools, the server can answer immediately and waits five seconds before warming a connection. Without a cache it contacts the upstream during initialization.
 
-## Privacy and network access
+File locks coordinate token refreshes and updates to `auth.json` and `state.json`. If the statistics lock is busy, updates queue in memory; a crash can lose pending updates. The status reports pending or dropped updates for its own process.
 
-- mcp-pool connects only to the MCP servers in `config.json`, their OAuth authorization servers, and, when the matching keys are configured, Tavily's `/usage` API and Exa's team-management API. Exa team names come from `api.exa.ai` with the account's own token.
-- Tokens stay in `auth.json` on your machine. Tool calls and results pass through mcp-pool unchanged, apart from the `account` argument it removes and the `_meta.pool*` fields it adds.
-- To keep existing sign-ins valid, OAuth identifies itself with pi's public client metadata document (<https://pi.dev/oauth>). Set `"oauth": { "clientRegistration": "dcr", "clientName": "mcp-pool" }` on a pool to register a separate client instead; accounts then need to sign in again.
-- Logs go to the host's MCP log (stderr) and name accounts and tools, never tokens.
+If the provider refuses one account but accepts another, the refused account stays out for up to an hour or until credentials change. If it refuses every account tried, they pause for 15 seconds instead. The next call can probe one account sooner.
 
-## Migrating from the pi-only mcp-pool
+## Files, network and privacy
 
-Earlier versions lived in `~/.pi/agent` (`mcp-pool.json`, `mcp-auth.json`, `local/mcp-pool`). `mcp-pool install` imports their pools, sign-ins, statistics and tool caches when `config.json` does not exist yet. `mcp-pool migrate --remove-legacy` then deletes the migrated sign-ins from `mcp-auth.json` (other entries stay), the old files, the old launcher, and the `exa` and `tavily` entries of pi's `mcp.json` that started it.
+| Path | Contents | Lifetime |
+| --- | --- | --- |
+| `~/.config/mcp-pool/config.json` | Pools, strategies, and accounts | Until edited or deleted |
+| `~/.config/mcp-pool/auth.json` | Private OAuth tokens (never copy to another machine) | Until `logout` or deleted |
+| `~/.config/mcp-pool/state.json` | Spend, cooldowns, rotation and Exa run ownership | `reset-stats` keeps run ownership and team names |
+| `~/.config/mcp-pool/cache/<pool>-tools.json` | Cached tool schemas for instant startup | Renewed on connection |
+| `~/.agents/plugins/mcp-pool` | Deployed release snapshot shared by all hosts | Until `uninstall --remove-files` |
 
-## Development
+- **Network:** calls go to configured MCP and OAuth servers. MCP Pool does not send your working directory to servers that request `roots/list`. Balance checks use Tavily `/usage` or Exa's team-management API when keys are available. Exa team names come from `api.exa.ai` using the account's own credential.
+- **Privacy:** the server removes known credentials from replies, progress updates and logs. Logs on stderr can include tool and account names, timing, outcomes and error details. Keep terminal `status` and `login` output private. `status` can include email addresses and error details. `login` and `status --json` can include full IDs. Never share `auth.json`. Keep keys out of pool URLs.
 
-~~~sh
-npm test          # unit, pool, stdio-server and setup tests (no network, no paid calls)
-npm run check     # syntax of every script and the launcher, manifests, one shared version
-npm run vendor    # rebuild vendor/pi-mcp.mjs from the pinned @earendil-works/pi-mcp
-~~~
+## Limits
 
-Tests use a local mock MCP server and temporary home directories; they never touch your configuration. Pin a host for manual checks with `--plugin-home` or `MCP_POOL_HOME`.
-
-## Limitations
-
-- macOS and Linux only; Windows hosts are not supported.
-- Cost models exist for Exa and Tavily; other providers count one unit per call.
-- Sign-in needs a person to approve it in a browser.
-- Without `CLAUDE_CODE_PLUGIN_DIRS`, Claude Code gets user-scope MCP servers but not the skill.
+- **macOS and Linux only:** Windows hosts are not supported.
+- **Interactive sign-in:** browser OAuth requires a person to approve each account; never copy `auth.json` between machines because rotating a single-use refresh token on one machine invalidates the other.
+- **Costs:** the pool uses reported costs where available, otherwise estimates for Exa and Tavily. Other providers count one unit per successful call.
+- **Claude Code skill:** only available in plugin mode. Registering user servers alone does not load the skill.
 
 ## Uninstall
 
-~~~sh
+```sh
+mcp-pool paths  # before uninstall: check which data and plugin directories are in use
 mcp-pool uninstall --remove-files
-rm -rf ~/.config/mcp-pool    # pools, sign-ins and statistics
-~~~
+```
 
-`uninstall` removes the host registrations (pi package, Codex servers and skill link, Claude Code user-scope servers) and the command link; `--remove-files` also deletes the deployed plugin directory unless it is a git checkout. Antigravity's `plugins.json` entry is left in place because it may list other plugins; removing the plugin directory unloads mcp-pool.
+`uninstall` removes host registrations and the command link. Use `--remove-files` to delete the deployed copy too; this unloads directory-based plugins without removing shared plugin directories from host settings. The command and files stay if a host fails to unregister or another detected host still uses them. Your pools, tokens and statistics stay in the data directory. Delete it separately only if you want to discard them.
 
-## License
-
-[MIT](LICENSE). `vendor/pi-mcp.mjs` bundles MIT-licensed code; see [vendor/THIRD_PARTY_NOTICES.md](vendor/THIRD_PARTY_NOTICES.md).
+Licensed under the [MIT](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/LICENSE) license. `vendor/pi-mcp.mjs` bundles MIT-licensed code; see [vendor/THIRD_PARTY_NOTICES.md](https://github.com/Orbit-Labs-AI/mcp-pool/blob/main/vendor/THIRD_PARTY_NOTICES.md).

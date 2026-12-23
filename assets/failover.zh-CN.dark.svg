@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 312" width="840" height="312" role="img" aria-labelledby="t" lang="zh-CN" xml:lang="zh-CN">
+  <title id="t">遇上限流或后台刷新令牌时，调用自动切到其他账号</title>
+  <style>.sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif; } .mono { font-family: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace; } .fig-title { fill: #eaf0f9; font-size: 18px; font-weight: 600; } .fig-sub { fill: #8e9eb5; font-size: 14px; }</style>
+  <defs>
+    <marker id="tip-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 7.2 4 0 7z" fill="#6cd48e"/></marker>
+    <marker id="tip-muted" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 7.2 4 0 7z" fill="#8e9eb5"/></marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="839" height="311" rx="16" fill="#0e131b" stroke="#232e40"/>
+  <text class="sans fig-title" x="24" y="34">遇上限流或后台刷新令牌时，调用自动切到其他账号</text>
+  <text class="sans fig-sub" x="24" y="54">限流账号冷却 120 秒后恢复；令牌刷新在独立进程中完成，宿主退出也不会掉登录</text>
+  <rect x="24" y="80" width="792" height="52" rx="10" fill="#18202c" stroke="#2c394d"/>
+  <line x1="148" y1="80" x2="148" y2="132" stroke="#2c394d"/>
+  <text class="mono" x="36" y="103" font-size="13" font-weight="600" fill="#eaf0f9">primary</text>
+  <text class="mono" x="36" y="120" font-size="12" fill="#8e9eb5">$4.20</text>
+  <rect x="24" y="142" width="792" height="52" rx="10" fill="#18202c" stroke="#2c394d"/>
+  <line x1="148" y1="142" x2="148" y2="194" stroke="#2c394d"/>
+  <text class="mono" x="36" y="165" font-size="13" font-weight="600" fill="#eaf0f9">work</text>
+  <text class="mono" x="36" y="182" font-size="12" fill="#8e9eb5">$4.10</text>
+  <rect x="24" y="204" width="792" height="52" rx="10" fill="#18202c" stroke="#2c394d"/>
+  <line x1="148" y1="204" x2="148" y2="256" stroke="#2c394d"/>
+  <text class="mono" x="36" y="227" font-size="13" font-weight="600" fill="#eaf0f9">team</text>
+  <text class="mono" x="36" y="244" font-size="12" fill="#8e9eb5">$3.95</text>
+  <line x1="168" y1="106" x2="294" y2="106" stroke="#295c3c" stroke-width="2"/>
+  <line x1="654" y1="106" x2="794" y2="106" stroke="#68d396" stroke-width="2" opacity="0.6"/>
+  <line x1="168" y1="168" x2="430" y2="168" stroke="#295c3c" stroke-width="2"/>
+  <line x1="646" y1="168" x2="794" y2="168" stroke="#295c3c" stroke-width="2"/>
+  <line x1="168" y1="230" x2="794" y2="230" stroke="#295c3c" stroke-width="2"/>
+  <circle cx="190" cy="106" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="246" cy="106" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="302" cy="106" r="8.5" fill="#f28379" stroke="#0e131b" stroke-width="2"/>
+  <path d="M298.8 102.8 L305.2 109.2 M305.2 102.8 L298.8 109.2" stroke="#0e131b" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="322" y="92" width="322" height="28" rx="6" fill="#381c1e" stroke="#7a3538" stroke-dasharray="5 3"/>
+  <text class="mono" x="483" y="110" text-anchor="middle" font-size="13" font-weight="600" fill="#f28379">429 · 冷却 120s</text>
+  <circle cx="696" cy="106" r="7" fill="#68d396" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="756" cy="106" r="7" fill="#68d396" stroke="#0e131b" stroke-width="2"/>
+  <path d="M302 117 L302 168 L332 168" fill="none" stroke="#6cd48e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#tip-accent)"/>
+  <circle cx="218" cy="168" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="344" cy="168" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="402" cy="168" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <rect x="438" y="154" width="202" height="28" rx="6" fill="#2e2412" stroke="#664e22"/>
+  <text class="sans" x="539" y="172" text-anchor="middle" font-size="14" font-weight="600" fill="#f0b75e">独立进程刷新令牌</text>
+  <circle cx="680" cy="168" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="742" cy="168" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <path d="M458 184 L458 230 L488 230" fill="none" stroke="#6cd48e" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#tip-accent)"/>
+  <circle cx="194" cy="230" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="274" cy="230" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="374" cy="230" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="500" cy="230" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="564" cy="230" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="628" cy="230" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <circle cx="720" cy="230" r="7" fill="#6cd48e" stroke="#0e131b" stroke-width="2"/>
+  <line x1="148" y1="278" x2="804" y2="278" stroke="#435570" stroke-width="1.25" marker-end="url(#tip-muted)"/>
+  <line x1="180" y1="275" x2="180" y2="282" stroke="#435570"/><text class="mono" x="180" y="296" text-anchor="middle" font-size="12" fill="#8e9eb5">0s</text>
+  <line x1="375" y1="275" x2="375" y2="282" stroke="#435570"/><text class="mono" x="375" y="296" text-anchor="middle" font-size="12" fill="#8e9eb5">60s</text>
+  <line x1="570" y1="275" x2="570" y2="282" stroke="#435570"/><text class="mono" x="570" y="296" text-anchor="middle" font-size="12" fill="#8e9eb5">120s</text>
+  <line x1="765" y1="275" x2="765" y2="282" stroke="#435570"/><text class="mono" x="765" y="296" text-anchor="middle" font-size="12" fill="#8e9eb5">180s</text>
+</svg>
